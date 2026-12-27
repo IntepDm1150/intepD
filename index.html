@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactical Suite — Control Panel</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    .app { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 16px; color: #05101d; font-weight: 800;
+    }
+    .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand small { display: block; font-size: 10px; color: var(--text-muted); }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+    /* Combatant mini rows */
+    .c-list { display: flex; flex-direction: column; gap: 6px; max-height: 255px; overflow-y: auto; padding-right: 2px; }
+    .c-row {
+      display: grid; grid-template-columns: 36px 34px 1fr auto; gap: 7px; align-items: center;
+      padding: 6px 8px; border-radius: var(--radius-sm);
+      background: rgba(7, 12, 22, 0.7);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.15s;
+    }
+    .c-row.active { border-color: var(--turn-border); box-shadow: var(--turn-glow); }
+    .c-row.dead { opacity: 0.58; border-color: rgba(244,63,94,0.5); }
+    .c-init {
+      width: 34px; text-align: center; padding: 3px 2px; font-family: var(--font-mono); font-weight: 700;
+      background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.3); color: var(--accent);
+    }
+    .c-ava {
+      width: 34px; height: 34px; border-radius: 7px; object-fit: cover;
+      background: var(--bg-elevated); display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; color: var(--accent); border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .c-ava img { width: 100%; height: 100%; object-fit: cover; }
+    .c-info { min-width: 0; }
+    .c-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .c-sub { display: flex; gap: 4px; align-items: center; margin-top: 2px; }
+    .num-mini { width: 42px; padding: 2px 4px; font-size: 11px; text-align: center; font-family: var(--font-mono); }
+
+    /* Clock Dial */
+    .clock-hero {
+      display: grid; grid-template-columns: 86px 1fr; gap: 10px; align-items: center;
+      padding: 10px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.75));
+      border: 1px solid var(--border-strong);
+    }
+    .dial-wrap { position: relative; width: 82px; height: 82px; margin: auto; }
+    .dial-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .dial-time { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .dial-phase { font-size: 9px; color: var(--accent); font-weight: 700; }
+
+    .weather-btn {
+      padding: 7px 4px; border-radius: var(--radius-sm);
+      background: rgba(7,12,22,0.65); border: 1px solid var(--border-subtle);
+      color: var(--text-main); cursor: pointer; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; font-family: var(--font-sans); transition: all 0.15s;
+    }
+    .weather-btn:hover { border-color: var(--border-strong); }
+    .weather-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: var(--accent); font-weight: 700; }
+    .weather-btn .ico { font-size: 17px; }
+
+    .cond-chip {
+      padding: 3px 6px; border-radius: 5px; font-size: 10px; cursor: pointer;
+      background: rgba(7,12,22,0.7); border: 1px solid var(--border-subtle); color: var(--text-muted);
+    }
+    .cond-chip.on { background: rgba(245,158,11,0.2); border-color: var(--warn); color: #fde68a; }
+
+    .theme-card {
+      padding: 8px; border-radius: var(--radius-sm); cursor: pointer;
+      border: 1px solid var(--border-subtle); background: rgba(7,12,22,0.7);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .theme-card.active { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    .swatches { display: flex; gap: 4px; }
+    .sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="panel-body">
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">◈</div>
+        <div>
+          <h1>Tactical Suite HUD</h1>
+          <small id="roleTag">GM Control • Obsidian UI</small>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm btn-primary" id="btnOpenSheet">📖 ชีตตัวละคร</button>
+      </div>
+    </div>
+
+    <!-- Main Module Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="combat">⚔️ คอมแบต</button>
+      <button class="tab-btn" data-tab="world">🌤️ เวลา/แสง</button>
+      <button class="tab-btn" data-tab="hud">🎨 แต่ง HUD</button>
+    </div>
+
+    <!-- ================= TAB 1: COMBAT ================= -->
+    <div id="tab-combat" class="tab-pane" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="section-card">
+        <div class="grid-2">
+          <button class="btn" id="btnToggleInitHud">📺 แสดงแถบลำดับเทิร์น</button>
+          <button class="btn" id="btnToggleActionHud">🎯 แสดงแถบแอ็กชันล่าง</button>
+        </div>
+        <div class="row-between">
+          <span class="badge">รอบที่ <span id="roundNum">1</span></span>
+          <div class="row">
+            <button class="btn btn-sm" id="btnPrevTurn">◂</button>
+            <button class="btn btn-sm btn-primary" id="btnNextTurn">เทิร์นถัดไป ▸</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-sm" id="btnAddSelected">➕ ดึงจากโทเค็นที่เลือก</button>
+          <button class="btn btn-sm" id="btnAddManual">✚ เพิ่มตัวละครเอง</button>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-sm" id="btnToggleBadges">🏷️ ป้าย HP/AC บนแผนที่: เปิด</button>
+          <button class="btn btn-sm" id="btnToggleConds">💫 สถานะบน HUD: เปิด</button>
+        </div>
+      </div>
+
+      <!-- Manual Add Drawer -->
+      <div class="section-card hidden" id="manualAddBox">
+        <div style="font-weight:700;font-size:12px;">เพิ่มเข้าลำดับเทิร์น</div>
+        <div class="grid-2">
+          <input id="mName" placeholder="ชื่อตัวละคร/มอนสเตอร์" />
+          <select id="mType">
+            <option value="pc">ผู้เล่น (PC)</option>
+            <option value="monster">มอนสเตอร์</option>
+          </select>
+        </div>
+        <div class="grid-3">
+          <input id="mInit" type="number" placeholder="Init (15)" value="12" />
+          <input id="mHp" type="number" placeholder="HP (20)" value="20" />
+          <input id="mAc" type="number" placeholder="AC (14)" value="14" />
+        </div>
+        <div class="row-between">
+          <button class="btn btn-sm btn-ghost" id="btnCancelAdd">ยกเลิก</button>
+          <button class="btn btn-sm btn-primary" id="btnConfirmAdd">บันทึก</button>
+        </div>
+      </div>
+
+      <!-- Combatants List -->
+      <div class="section-card">
+        <div class="row-between">
+          <span style="font-weight:700;font-size:12px;">รายชื่อในฉากต่อสู้ (<span id="combatCount">0</span>)</span>
+          <button class="btn btn-xs btn-danger" id="btnResetCombat">รีเซ็ตรอบ</button>
+        </div>
+        <div class="c-list" id="combatList"></div>
+      </div>
+
+      <!-- Condition Picker for Active Combatant -->
+      <div class="section-card" id="condBox">
+        <div class="row-between">
+          <span style="font-weight:700;font-size:11px;">สถานะ (15 แบบ) — <span id="condTargetName" style="color:var(--accent)">-</span></span>
+        </div>
+        <div class="row" id="condGrid" style="gap:4px;"></div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: WORLD / TIME / WEATHER / LIGHT ================= -->
+    <div id="tab-world" class="tab-pane hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="clock-hero">
+        <div class="dial-wrap">
+          <svg viewBox="0 0 100 100" width="82" height="82">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="7"/>
+            <circle id="dialArc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="7"
+              stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="132" transform="rotate(-90 50 50)"/>
+          </svg>
+          <div class="dial-center">
+            <div class="dial-time" id="wTimeText">12:50</div>
+            <div class="dial-phase" id="wPhaseText">กลางวัน</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-weight:800;font-size:13px;" id="wDateText">วันที่ 4 ก.ค. 1492</div>
+          <div class="row">
+            <span class="badge" id="wTempBadge">☀️ 35°C ฟ้าใส</span>
+            <span class="badge badge-success" id="wWindBadge">ลม S 40%</span>
+          </div>
+          <button class="btn btn-sm" id="btnToggleClockHud" style="margin-top:3px;">🕒 แสดง HUD นาฬิกามุมขวา</button>
+        </div>
+      </div>
+
+      <!-- Time Scrubber -->
+      <div class="section-card">
+        <div class="row-between">
+          <span style="font-weight:700;font-size:12px;">⏱️ หมุนเวลา (แสงแผนที่เปลี่ยนตามทันที)</span>
+          <span class="mono" style="font-size:11px;color:var(--accent);" id="wScrubLabel">12:50</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1439" value="770" style="width:100%;padding:0;" />
+        <div class="grid-4">
+          <button class="btn btn-xs" data-jump="360">🌅 06:00</button>
+          <button class="btn btn-xs" data-jump="720">☀️ 12:00</button>
+          <button class="btn btn-xs" data-jump="1080">🌇 18:00</button>
+          <button class="btn btn-xs" data-jump="1320">🌙 22:00</button>
+        </div>
+        <div class="grid-4">
+          <button class="btn btn-xs" data-add="-60">-1 ชม.</button>
+          <button class="btn btn-xs" data-add="10">+10 น.</button>
+          <button class="btn btn-xs" data-add="60">+1 ชม.</button>
+          <button class="btn btn-xs" data-add="480">+8 ชม.</button>
+        </div>
+        <div class="grid-3">
+          <input id="wDay" type="number" min="1" max="31" value="4" title="วันที่" />
+          <input id="wMonth" value="ก.ค." title="เดือน" />
+          <select id="wSeason"></select>
+        </div>
+      </div>
+
+      <!-- Weather -->
+      <div class="section-card">
+        <div style="font-weight:700;font-size:12px;">🌦️ สภาพอากาศ</div>
+        <div class="grid-4" id="weatherGrid"></div>
+      </div>
+
+      <!-- Ambient Lighting Control -->
+      <div class="section-card">
+        <div class="row-between">
+          <span style="font-weight:700;font-size:12px;">💡 แสงบรรยากาศบนแผนที่</span>
+          <label style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="chkLightOn" checked /> เปิดแสง
+          </label>
+        </div>
+        <div class="tabs" id="lightModeTabs">
+          <button class="tab-btn active" data-lmode="auto">ตามเวลา</button>
+          <button class="tab-btn" data-lmode="manual">DM ตั้งเอง</button>
+          <button class="tab-btn" data-lmode="dungeon">ดันเจี้ยน</button>
+        </div>
+        <div class="row-between">
+          <span style="font-size:11px;color:var(--text-muted);">ความเข้มแสง</span>
+          <input type="range" id="lightIntensity" min="0" max="100" value="75" style="width:65%;padding:0;" />
+        </div>
+        <div id="manualLightBox" class="row-between hidden">
+          <input type="color" id="manualColor" value="#1e3a8a" style="width:46px;height:28px;padding:2px;" />
+          <input type="range" id="manualOpacity" min="5" max="80" value="35" style="flex:1;padding:0;" />
+        </div>
+        <div id="dungeonLightBox" class="grid-2 hidden">
+          <button class="btn btn-xs" data-dpreset="dim">🕯️ สลัว (Dim)</button>
+          <button class="btn btn-xs" data-dpreset="dark">🌑 มืดสนิท</button>
+          <button class="btn btn-xs" data-dpreset="torch">🔥 แสงคบเพลิง</button>
+          <button class="btn btn-xs" data-dpreset="moonlight">🌕 แสงจันทร์</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: HUD CUSTOMIZATION ================= -->
+    <div id="tab-hud" class="tab-pane hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="section-card">
+        <div style="font-weight:700;font-size:12px;">🎨 เลือกสไตล์ HUD (เปลี่ยนทันทีทุกแถบ)</div>
+        <div class="theme-card active" data-set-theme="obsidian">
+          <div>
+            <div style="font-weight:700;">Obsidian Tactical (ค่าเริ่มต้น)</div>
+            <small style="color:var(--text-muted);font-size:10px;">ดาร์กกลาสทันสมัย ขอบฟ้า Cyan & เขียวมรกต</small>
+          </div>
+          <div class="swatches">
+            <span class="sw" style="background:#0f172a"></span>
+            <span class="sw" style="background:#38bdf8"></span>
+            <span class="sw" style="background:#10b981"></span>
+          </div>
+        </div>
+        <div class="theme-card" data-set-theme="crimson">
+          <div>
+            <div style="font-weight:700;">Crimson Shadow</div>
+            <small style="color:var(--text-muted);font-size:10px;">ดาร์กโกธิกมินิมอล แดงทับทิม & อำพัน</small>
+          </div>
+          <div class="swatches">
+            <span class="sw" style="background:#180c14"></span>
+            <span class="sw" style="background:#fb7185"></span>
+            <span class="sw" style="background:#f59e0b"></span>
+          </div>
+        </div>
+        <div class="theme-card" data-set-theme="arcane">
+          <div>
+            <div style="font-weight:700;">Arcane Slate</div>
+            <small style="color:var(--text-muted);font-size:10px;">โทนเวทมนตร์ ม่วงอเมทิสต์ & มรกต</small>
+          </div>
+          <div class="swatches">
+            <span class="sw" style="background:#141128"></span>
+            <span class="sw" style="background:#a78bfa"></span>
+            <span class="sw" style="background:#34d399"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="row-between">
+          <span style="font-weight:700;font-size:12px;">ความทึบพื้นหลัง HUD (เฉพาะเครื่องนี้)</span>
+          <span class="mono" id="alphaVal">88%</span>
+        </div>
+        <input type="range" id="hudAlphaSlider" min="45" max="98" value="88" style="width:100%;padding:0;" />
+      </div>
+
+      <div class="section-card">
+        <div style="font-weight:700;font-size:12px;">เปิด/ปิด HUD ทั้งหมดอย่างรวดเร็ว</div>
+        <div class="grid-3">
+          <button class="btn btn-sm btn-primary" id="btnShowAllHuds">เปิดครบ 3 HUD</button>
+          <button class="btn btn-sm btn-danger" id="btnHideAllHuds">ซ่อนทั้งหมด</button>
+          <button class="btn btn-sm" id="btnOpenSheet2">เปิดชีต</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import OBR from 'https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm';
+import {
+  META_COMBAT, META_WORLD, META_UI, CONDITIONS, WEATHERS, SEASONS,
+  onReady, getRole, loadAllState, saveMeta, subscribeState, isInOBR,
+  applyLocalHudPrefs, syncTokenBadges, applyAmbientLightingToScene,
+  computeAmbientLight, computeTemperature, formatTime, openSheetModal
+} from './shared/obr-store.js';
+
+let state = null;
+let role = 'GM';
+let selectedCombatantId = null;
+
+// Tab switch
+document.querySelectorAll('.tabs > .tab-btn[data-tab]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tabs > .tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+  };
+});
+
+// Populate seasons & weather grid
+const wSeasonEl = document.getElementById('wSeason');
+SEASONS.forEach(s => {
+  const o = document.createElement('option'); o.value = s.id; o.textContent = s.th; wSeasonEl.appendChild(o);
+});
+const weatherGrid = document.getElementById('weatherGrid');
+WEATHERS.forEach(w => {
+  const b = document.createElement('button');
+  b.className = 'weather-btn';
+  b.dataset.wid = w.id;
+  b.innerHTML = `<span class="ico">${w.icon}</span><span>${w.th}</span>`;
+  b.onclick = () => updateWorld({ weather: w.id });
+  weatherGrid.appendChild(b);
+});
+
+async function updateCombat(patch) {
+  const next = { ...state.combat, ...patch };
+  state.combat = next;
+  await saveMeta(META_COMBAT, next);
+  await syncTokenBadges(next);
+  render();
+}
+
+async function updateWorld(patch) {
+  const next = { ...state.world, ...patch };
+  state.world = next;
+  await saveMeta(META_WORLD, next);
+  await applyAmbientLightingToScene(next);
+  render();
+}
+
+async function updateUi(patch) {
+  const next = { ...state.ui, ...patch };
+  state.ui = next;
+  await saveMeta(META_UI, next);
+  render();
+}
+
+function render() {
+  if (!state) return;
+  applyLocalHudPrefs(state.ui.theme);
+
+  // HUD toggle labels
+  document.getElementById('btnToggleInitHud').textContent = state.ui.showInitHud ? '▲ ซ่อนแถบลำดับเทิร์น' : '📺 แสดงแถบลำดับเทิร์น';
+  document.getElementById('btnToggleActionHud').textContent = state.ui.showActionHud ? '▼ ซ่อนแถบแอ็กชันล่าง' : '🎯 แสดงแถบแอ็กชันล่าง';
+  document.getElementById('btnToggleClockHud').textContent = state.ui.showClockHud ? '🕒 ซ่อน HUD นาฬิกา' : '🕒 แสดง HUD นาฬิกามุมขวา';
+
+  // Combat section
+  const c = state.combat;
+  document.getElementById('roundNum').textContent = c.round;
+  document.getElementById('combatCount').textContent = c.combatants.length;
+  document.getElementById('btnToggleBadges').textContent = `🏷️ ป้าย HP/AC บนแผนที่: ${c.showTokenBadges ? 'เปิด' : 'ปิด'}`;
+  document.getElementById('btnToggleConds').textContent = `💫 สถานะบน HUD: ${c.showConditions ? 'เปิด' : 'ปิด'}`;
+
+  const listEl = document.getElementById('combatList');
+  listEl.innerHTML = '';
+  const activeItem = c.combatants[c.turnIndex];
+  if (!selectedCombatantId && activeItem) selectedCombatantId = activeItem.id;
+
+  c.combatants.forEach((item, idx) => {
+    const isAct = idx === c.turnIndex;
+    const row = document.createElement('div');
+    row.className = `c-row ${isAct ? 'active' : ''} ${item.hp <= 0 ? 'dead' : ''}`;
+    row.onclick = () => { selectedCombatantId = item.id; renderConditions(); };
+
+    row.innerHTML = `
+      <input class="c-init" type="number" value="${item.initiative}" title="Initiative" />
+      <div class="c-ava">${item.avatar ? `<img src="${item.avatar}" />` : (item.name[0] || '?').toUpperCase()}</div>
+      <div class="c-info">
+        <div class="c-name">${item.type === 'monster' ? '👹 ' : '🛡️ '}${item.name} ${item.hidden ? '<span class="badge badge-warn">ซ่อน</span>' : ''}</div>
+        <div class="c-sub">
+          <span style="font-size:10px;color:var(--text-muted)">HP</span>
+          <input class="num-mini hp-in" type="number" value="${item.hp}" />
+          <span style="font-size:10px;color:var(--text-muted)">/ ${item.maxHp}</span>
+          <span style="font-size:10px;color:var(--accent);margin-left:3px;">AC</span>
+          <input class="num-mini ac-in" type="number" value="${item.ac}" style="width:36px;" />
+        </div>
+      </div>
+      <div class="row" style="flex-direction:column;gap:3px;">
+        <button class="btn btn-xs hide-btn" title="ซ่อนจากผู้เล่น">${item.hidden ? '🙈' : '👁️'}</button>
+        <button class="btn btn-xs btn-danger del-btn" title="ลบ">✕</button>
+      </div>
+    `;
+    row.querySelector('.c-init').onchange = (e) => {
+      const copy = [...c.combatants];
+      copy[idx] = { ...item, initiative: Number(e.target.value) || 0 };
+      copy.sort((a, b) => b.initiative - a.initiative);
+      updateCombat({ combatants: copy });
+    };
+    row.querySelector('.hp-in').onchange = (e) => {
+      const copy = [...c.combatants];
+      copy[idx] = { ...item, hp: Math.max(0, Number(e.target.value) || 0) };
+      updateCombat({ combatants: copy });
+    };
+    row.querySelector('.ac-in').onchange = (e) => {
+      const copy = [...c.combatants];
+      copy[idx] = { ...item, ac: Math.max(1, Number(e.target.value) || 10) };
+      updateCombat({ combatants: copy });
+    };
+    row.querySelector('.hide-btn').onclick = (e) => {
+      e.stopPropagation();
+      const copy = [...c.combatants];
+      copy[idx] = { ...item, hidden: !item.hidden };
+      updateCombat({ combatants: copy });
+    };
+    row.querySelector('.del-btn').onclick = (e) => {
+      e.stopPropagation();
+      const copy = c.combatants.filter((_, i) => i !== idx);
+      updateCombat({ combatants: copy, turnIndex: Math.min(c.turnIndex, Math.max(0, copy.length - 1)) });
+    };
+    listEl.appendChild(row);
+  });
+
+  renderConditions();
+
+  // World section
+  const w = state.world;
+  const tStr = formatTime(w.minutes);
+  const light = computeAmbientLight(w);
+  const temp = computeTemperature(w);
+  const wObj = WEATHERS.find(x => x.id === w.weather) || WEATHERS[0];
+  const sObj = SEASONS.find(x => x.id === w.season) || SEASONS[1];
+
+  document.getElementById('wTimeText').textContent = tStr;
+  document.getElementById('wScrubLabel').textContent = tStr;
+  document.getElementById('wPhaseText').textContent = light.label;
+  document.getElementById('wDateText').textContent = `วันที่ ${w.day} ${w.month} ${w.year} • ${sObj.th}`;
+  document.getElementById('wTempBadge').textContent = `${wObj.icon} ${temp}°C ${wObj.th}`;
+  document.getElementById('wWindBadge').textContent = `ลม ${wObj.wind} ${wObj.humidity}%`;
+  document.getElementById('timeSlider').value = w.minutes;
+  document.getElementById('wDay').value = w.day;
+  document.getElementById('wMonth').value = w.month;
+  document.getElementById('wSeason').value = w.season;
+
+  const pct = (w.minutes % 1440) / 1440;
+  document.getElementById('dialArc').setAttribute('stroke-dashoffset', String(264 - 264 * pct));
+
+  document.querySelectorAll('.weather-btn').forEach(b => b.classList.toggle('active', b.dataset.wid === w.weather));
+  document.getElementById('chkLightOn').checked = !!w.lightEnabled;
+  document.getElementById('lightIntensity').value = Math.round((w.lightIntensity ?? 0.75) * 100);
+  document.getElementById('manualColor').value = w.manualColor || '#1e3a8a';
+  document.getElementById('manualOpacity').value = Math.round((w.manualOpacity ?? 0.35) * 100);
+
+  document.querySelectorAll('#lightModeTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.lmode === w.lightMode));
+  document.getElementById('manualLightBox').classList.toggle('hidden', w.lightMode !== 'manual');
+  document.getElementById('dungeonLightBox').classList.toggle('hidden', w.lightMode !== 'dungeon');
+
+  // Theme cards
+  const curTheme = localStorage.getItem('ts_hud_theme') || state.ui.theme || 'obsidian';
+  document.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('active', c.dataset.setTheme === curTheme));
+}
+
+function renderConditions() {
+  const target = state.combat.combatants.find(x => x.id === selectedCombatantId) || state.combat.combatants[state.combat.turnIndex];
+  document.getElementById('condTargetName').textContent = target ? target.name : '-';
+  const grid = document.getElementById('condGrid');
+  grid.innerHTML = '';
+  if (!target) return;
+  CONDITIONS.forEach(cond => {
+    const active = (target.conditions || []).includes(cond.id);
+    const chip = document.createElement('button');
+    chip.className = `cond-chip ${active ? 'on' : ''}`;
+    chip.textContent = `${cond.icon} ${cond.th}`;
+    chip.onclick = () => {
+      const nextList = state.combat.combatants.map(x => {
+        if (x.id !== target.id) return x;
+        const set = new Set(x.conditions || []);
+        if (set.has(cond.id)) set.delete(cond.id); else set.add(cond.id);
+        return { ...x, conditions: [...set] };
+      });
+      updateCombat({ combatants: nextList });
+    };
+    grid.appendChild(chip);
+  });
+}
+
+// Event bindings
+document.getElementById('btnOpenSheet').onclick = () => openSheetModal();
+document.getElementById('btnOpenSheet2').onclick = () => openSheetModal();
+document.getElementById('btnToggleInitHud').onclick = () => updateUi({ showInitHud: !state.ui.showInitHud });
+document.getElementById('btnToggleActionHud').onclick = () => updateUi({ showActionHud: !state.ui.showActionHud });
+document.getElementById('btnToggleClockHud').onclick = () => updateUi({ showClockHud: !state.ui.showClockHud });
+document.getElementById('btnShowAllHuds').onclick = () => updateUi({ showInitHud: true, showActionHud: true, showClockHud: true });
+document.getElementById('btnHideAllHuds').onclick = () => updateUi({ showInitHud: false, showActionHud: false, showClockHud: false });
+
+document.getElementById('btnNextTurn').onclick = () => {
+  const c = state.combat;
+  if (!c.combatants.length) return;
+  let nextIdx = c.turnIndex + 1;
+  let nextRound = c.round;
+  if (nextIdx >= c.combatants.length) { nextIdx = 0; nextRound++; }
+  selectedCombatantId = c.combatants[nextIdx]?.id;
+  updateCombat({ turnIndex: nextIdx, round: nextRound });
+};
+document.getElementById('btnPrevTurn').onclick = () => {
+  const c = state.combat;
+  if (!c.combatants.length) return;
+  let nextIdx = c.turnIndex - 1;
+  let nextRound = c.round;
+  if (nextIdx < 0) { nextIdx = c.combatants.length - 1; nextRound = Math.max(1, nextRound - 1); }
+  selectedCombatantId = c.combatants[nextIdx]?.id;
+  updateCombat({ turnIndex: nextIdx, round: nextRound });
+};
+document.getElementById('btnResetCombat').onclick = () => updateCombat({ round: 1, turnIndex: 0 });
+document.getElementById('btnToggleBadges').onclick = () => updateCombat({ showTokenBadges: !state.combat.showTokenBadges });
+document.getElementById('btnToggleConds').onclick = () => updateCombat({ showConditions: !state.combat.showConditions });
+
+document.getElementById('btnAddManual').onclick = () => document.getElementById('manualAddBox').classList.toggle('hidden');
+document.getElementById('btnCancelAdd').onclick = () => document.getElementById('manualAddBox').classList.add('hidden');
+document.getElementById('btnConfirmAdd').onclick = () => {
+  const name = document.getElementById('mName').value.trim() || 'New Unit';
+  const type = document.getElementById('mType').value;
+  const initiative = Number(document.getElementById('mInit').value) || 10;
+  const hp = Math.max(1, Number(document.getElementById('mHp').value) || 20);
+  const ac = Math.max(1, Number(document.getElementById('mAc').value) || 12);
+  const copy = [...state.combat.combatants, {
+    id: `c-${Date.now()}`, tokenId: '', name, type, initiative, hp, maxHp: hp, ac, hidden: false, conditions: [], avatar: '', sheetId: ''
+  }].sort((a, b) => b.initiative - a.initiative);
+  document.getElementById('mName').value = '';
+  document.getElementById('manualAddBox').classList.add('hidden');
+  updateCombat({ combatants: copy });
+};
+
+document.getElementById('btnAddSelected').onclick = async () => {
+  if (!isInOBR) return alert('ใช้ปุ่มนี้บน Owlbear Rodeo หลังคลิกเลือกโทเค็นบนแผนที่ครับ');
+  const sel = await OBR.player.getSelection();
+  if (!sel || !sel.length) return OBR.notification.show('กรุณาคลิกเลือกโทเค็นบนแผนที่ก่อนครับ', 'WARNING');
+  const items = await OBR.scene.items.getItems(sel);
+  const copy = [...state.combat.combatants];
+  for (const it of items) {
+    if (copy.some(c => c.tokenId === it.id)) continue;
+    copy.push({
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
+      tokenId: it.id,
+      name: it.text?.plainText || it.name || 'Token',
+      type: 'monster',
+      initiative: Math.floor(Math.random() * 20) + 1,
+      hp: 20, maxHp: 20, ac: 13, hidden: false, conditions: [],
+      avatar: it.image?.url || '', sheetId: ''
+    });
+  }
+  copy.sort((a, b) => b.initiative - a.initiative);
+  updateCombat({ combatants: copy });
+};
+
+// Time & Lighting events
+document.getElementById('timeSlider').oninput = (e) => updateWorld({ minutes: Number(e.target.value) });
+document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => updateWorld({ minutes: Number(b.dataset.jump) }));
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const delta = Number(b.dataset.add);
+  let nextM = state.world.minutes + delta;
+  let day = state.world.day;
+  while (nextM >= 1440) { nextM -= 1440; day++; }
+  while (nextM < 0) { nextM += 1440; day = Math.max(1, day - 1); }
+  updateWorld({ minutes: nextM, day });
+});
+document.getElementById('wDay').onchange = (e) => updateWorld({ day: Math.max(1, Number(e.target.value) || 1) });
+document.getElementById('wMonth').onchange = (e) => updateWorld({ month: e.target.value || 'ก.ค.' });
+document.getElementById('wSeason').onchange = (e) => updateWorld({ season: e.target.value });
+document.getElementById('chkLightOn').onchange = (e) => updateWorld({ lightEnabled: e.target.checked });
+document.getElementById('lightIntensity').oninput = (e) => updateWorld({ lightIntensity: Number(e.target.value) / 100 });
+document.getElementById('manualColor').oninput = (e) => updateWorld({ manualColor: e.target.value });
+document.getElementById('manualOpacity').oninput = (e) => updateWorld({ manualOpacity: Number(e.target.value) / 100 });
+document.querySelectorAll('#lightModeTabs .tab-btn').forEach(b => b.onclick = () => updateWorld({ lightMode: b.dataset.lmode }));
+document.querySelectorAll('[data-dpreset]').forEach(b => b.onclick = () => updateWorld({ dungeonPreset: b.dataset.dpreset }));
+
+// HUD Themes & Local Alpha
+document.querySelectorAll('.theme-card').forEach(card => {
+  card.onclick = () => {
+    const t = card.dataset.setTheme;
+    localStorage.setItem('ts_hud_theme', t);
+    updateUi({ theme: t });
+  };
+});
+const alphaSlider = document.getElementById('hudAlphaSlider');
+alphaSlider.value = Math.round(Number(localStorage.getItem('ts_hud_alpha') || '0.88') * 100);
+document.getElementById('alphaVal').textContent = `${alphaSlider.value}%`;
+alphaSlider.oninput = () => {
+  const v = (Number(alphaSlider.value) / 100).toFixed(2);
+  localStorage.setItem('ts_hud_alpha', v);
+  document.getElementById('alphaVal').textContent = `${alphaSlider.value}%`;
+  applyLocalHudPrefs(state?.ui?.theme);
+};
+
+onReady(async () => {
+  role = await getRole();
+  document.getElementById('roleTag').textContent = `${role === 'GM' ? 'DM Control' : 'Player View'} • Tactical UI`;
+  state = await loadAllState();
+  render();
+  subscribeState((next) => { state = next; render(); });
+});
+</script>
+</body>
+</html>

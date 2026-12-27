@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head><meta charset="UTF-8"><title>Tactical Suite Background</title></head>
+<body>
+<script type="module">
+import OBR from 'https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm';
+import {
+  NS, META_COMBAT, META_WORLD, META_SHEETS, META_UI, CH_ROLL,
+  DEFAULT_COMBAT, DEFAULT_WORLD, DEFAULT_UI,
+  loadAllState, saveMeta, subscribeState, createDefaultSheet,
+  applyAmbientLightingToScene, syncTokenBadges,
+  openInitHud, closeInitHud, openActionHud, closeActionHud, openClockHud, closeClockHud, openSheetModal
+} from './shared/obr-store.js';
+
+OBR.onReady(async () => {
+  const role = await OBR.player.getRole();
+
+  // 1) Context Menu on Map Tokens: Add to Combat + Open Sheet
+  await OBR.contextMenu.create({
+    id: `${NS}/ctx-add-combat`,
+    icons: [{
+      icon: '/icon.svg',
+      label: 'เพิ่มเข้าลำดับเทิร์น (Tactical Suite)',
+      filter: { every: [{ key: 'layer', value: 'CHARACTER' }] }
+    }],
+    async onClick(context) {
+      const st = await loadAllState();
+      const list = [...st.combat.combatants];
+      for (const item of context.items) {
+        if (list.some(c => c.tokenId === item.id)) continue;
+        const initRoll = Math.floor(Math.random() * 20) + 1;
+        list.push({
+          id: `c-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
+          tokenId: item.id,
+          name: item.text?.plainText || item.name || 'Unit',
+          type: role === 'GM' ? 'monster' : 'pc',
+          initiative: initRoll,
+          hp: 20, maxHp: 20, ac: 13,
+          hidden: false, conditions: [],
+          avatar: item.image?.url || '',
+          sheetId: ''
+        });
+      }
+      list.sort((a, b) => b.initiative - a.initiative);
+      const nextCombat = { ...st.combat, combatants: list };
+      await saveMeta(META_COMBAT, nextCombat);
+      await syncTokenBadges(nextCombat);
+      OBR.notification.show(`เพิ่ม ${context.items.length} โทเค็นเข้าลำดับเทิร์นแล้ว`, 'SUCCESS');
+    }
+  });
+
+  await OBR.contextMenu.create({
+    id: `${NS}/ctx-open-sheet`,
+    icons: [{
+      icon: '/icon.svg',
+      label: 'เปิดสมุดผจญภัย (Character Sheet)',
+      filter: { every: [{ key: 'layer', value: 'CHARACTER' }], max: 1 }
+    }],
+    async onClick(context) {
+      const tok = context.items[0];
+      if (!tok) return;
+      const st = await loadAllState();
+      const sheets = { ...st.sheets };
+      let found = Object.values(sheets).find(s => s.tokenId === tok.id);
+      if (!found) {
+        const sid = `sheet-${tok.id.slice(0, 8)}`;
+        found = createDefaultSheet(sid, tok.text?.plainText || tok.name || 'Hero');
+        found.tokenId = tok.id;
+        found.avatar = tok.image?.url || '';
+        sheets[sid] = found;
+        await saveMeta(META_SHEETS, sheets);
+      }
+      await openSheetModal(found.id);
+    }
+  });
+
+  // 2) Listen for Dice Roll Broadcasts
+  OBR.broadcast.onMessage(CH_ROLL, (ev) => {
+    const data = ev.data;
+    if (data?.text) {
+      OBR.notification.show(data.text, data.crit ? 'SUCCESS' : data.fumble ? 'ERROR' : 'INFO');
+    }
+  });
+
+  // 3) Sync HUD visibility & Ambient Lighting on Room Metadata Changes
+  let prevUi = {};
+  let prevLightKey = '';
+
+  async function syncAll(state) {
+    const ui = state.ui || DEFAULT_UI;
+    if (ui.showInitHud !== prevUi.showInitHud) {
+      if (ui.showInitHud) await openInitHud(); else await closeInitHud();
+    }
+    if (ui.showActionHud !== prevUi.showActionHud) {
+      if (ui.showActionHud) await openActionHud(); else await closeActionHud();
+    }
+    if (ui.showClockHud !== prevUi.showClockHud) {
+      if (ui.showClockHud) await openClockHud(); else await closeClockHud();
+    }
+    prevUi = { ...ui };
+
+    const w = state.world || DEFAULT_WORLD;
+    const lKey = JSON.stringify([w.lightEnabled, w.lightMode, w.minutes, w.weather, w.lightIntensity, w.manualColor, w.manualOpacity, w.dungeonPreset]);
+    if (lKey !== prevLightKey) {
+      prevLightKey = lKey;
+      await applyAmbientLightingToScene(w);
+    }
+  }
+
+  const initial = await loadAllState();
+  await syncAll(initial);
+  subscribeState(syncAll);
+
+  // Re-apply ambient lighting when scene changes
+  OBR.scene.onReadyChange(async (ready) => {
+    if (ready) {
+      const st = await loadAllState();
+      await applyAmbientLightingToScene(st.world);
+    }
+  });
+});
+</script>
+</body>
+</html>

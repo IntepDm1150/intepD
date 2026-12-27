@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>สมุดผจญภัย — Character Sheet</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { background: transparent; padding: 10px; height: 100vh; overflow: hidden; }
+    .modal-shell {
+      height: 100%; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: rgba(7,12,24,0.92); border-bottom: 1px solid var(--border-subtle);
+    }
+    .import-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      padding: 8px 14px; background: rgba(15,23,42,0.85); border-bottom: 1px solid var(--border-subtle);
+    }
+    .hero-banner {
+      display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center;
+      padding: 12px 14px;
+      background: linear-gradient(120deg, rgba(14,26,48,0.95), rgba(16,185,129,0.12));
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .hero-ava {
+      width: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--accent);
+      background: var(--bg-elevated); display: grid; place-items: center;
+      font-size: 26px; font-weight: 800; color: var(--accent); overflow: hidden;
+    }
+    .hero-ava img { width: 100%; height: 100%; object-fit: cover; }
+    .content { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .ab-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .ab-box {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px;
+      padding: 8px 6px; text-align: center; cursor: pointer; transition: all 0.15s;
+    }
+    .ab-box:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .ab-lbl { font-size: 10px; font-weight: 800; color: var(--text-muted); }
+    .ab-mod { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--accent); margin: 2px 0; }
+    .ab-score { width: 46px; text-align: center; font-family: var(--font-mono); font-size: 11px; padding: 2px; }
+
+    .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 9px;
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .skills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .skill-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 8px; border-radius: 6px; background: rgba(7,12,22,0.7);
+      border: 1px solid var(--border-subtle); cursor: pointer; font-size: 11px;
+    }
+    .skill-row:hover { border-color: var(--accent); }
+    .skill-row.prof { border-color: rgba(16,185,129,0.5); }
+
+    .act-row {
+      display: grid; grid-template-columns: 32px 1fr auto auto; gap: 8px; align-items: center;
+      padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-subtle);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="modal-shell glass-shell">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-weight:800;font-size:14px;color:var(--accent);">📖 สมุดผจญภัย (Character Sheet)</span>
+        <select id="sheetSelect" style="min-width:150px;"></select>
+        <button class="btn btn-xs" id="btnNewSheet">➕ สร้างชีตใหม่</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" id="btnOpenBar">🎯 เปิดแถบแอ็กชัน</button>
+        <button class="btn btn-sm btn-danger" id="btnClose">ปิด</button>
+      </div>
+    </div>
+
+    <!-- Import / Export Bar -->
+    <div class="import-bar">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+          📄 นำเข้าจาก PDF
+          <input type="file" id="inPdf" accept=".pdf" class="hidden" />
+        </label>
+        <label class="btn btn-sm" style="cursor:pointer;">
+          📦 นำเข้า JSON / D&D Beyond
+          <input type="file" id="inJson" accept=".json" class="hidden" />
+        </label>
+        <button class="btn btn-sm" id="btnExportJson">💾 ส่งออก JSON</button>
+      </div>
+      <div id="rollToast" class="mono" style="font-size:11px;color:var(--accent-2);font-weight:700;">คลิกค่าพลังหรือสกิลเพื่อทอยทันที</div>
+    </div>
+
+    <!-- Hero Banner + Quick HP -->
+    <div class="hero-banner">
+      <div class="hero-ava" id="heroAva">P</div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input id="fName" style="font-size:15px;font-weight:800;width:180px;" />
+          <input id="fRace" placeholder="เผ่า" style="width:100px;" />
+          <input id="fCls" placeholder="คลาส / เลเวล" style="width:120px;" />
+          <input id="fBg" placeholder="ภูมิหลัง" style="width:100px;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="hp-track" style="max-width:240px;height:18px;">
+            <div class="hp-fill" id="sHpFill" style="width:100%"></div>
+            <div class="hp-text" id="sHpTxt">12 / 12</div>
+          </div>
+          <button class="btn btn-xs badge-success" id="btnHeal">+ ฮีล</button>
+          <button class="btn btn-xs btn-danger" id="btnDmg">- ดาเมจ</button>
+          <button class="btn btn-xs" id="btnShortRest">⛺ พักสั้น</button>
+          <button class="btn btn-xs" id="btnLongRest">🌙 พักยาว</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <div class="tabs" id="sheetMode">
+          <button class="tab-btn active" data-rm="normal" style="padding:3px 7px;font-size:10px;">ปกติ</button>
+          <button class="tab-btn" data-rm="adv" style="padding:3px 7px;font-size:10px;">ได้เปรียบ</button>
+          <button class="tab-btn" data-rm="dis" style="padding:3px 7px;font-size:10px;">เสียเปรียบ</button>
+        </div>
+        <span class="badge">Prof <span id="profTxt">+2</span></span>
+      </div>
+    </div>
+
+    <!-- 5 Sub-Tabs -->
+    <div style="padding:8px 14px 0;">
+      <div class="tabs" id="subTabs">
+        <button class="tab-btn active" data-st="stats">โปรไฟล์ & ค่าพลัง</button>
+        <button class="tab-btn" data-st="actions">แอ็กชัน / เวท</button>
+        <button class="tab-btn" data-st="items">ของ (Inventory)</button>
+        <button class="tab-btn" data-st="notes">ประวัติ / โน้ต</button>
+        <button class="tab-btn" data-st="link">เชื่อมต่อโทเค็น</button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content">
+      <!-- 1. Stats -->
+      <div id="pane-stats" class="spane" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="ab-grid" id="abGrid"></div>
+        <div class="stat-strip">
+          <div class="stat-card"><span>Max HP</span><input id="fMaxHp" type="number" style="width:62px;text-align:center;" /></div>
+          <div class="stat-card"><span>Armor AC</span><input id="fAc" type="number" style="width:56px;text-align:center;" /></div>
+          <div class="stat-card"><span>Speed (ft)</span><input id="fSpeed" type="number" style="width:56px;text-align:center;" /></div>
+          <div class="stat-card"><span>Prof Bonus</span><input id="fProf" type="number" style="width:50px;text-align:center;" /></div>
+        </div>
+        <div style="font-weight:700;font-size:12px;">ทักษะ (Skills — คลิกเพื่อทอย / ติ๊กเพื่อชำนาญ)</div>
+        <div class="skills-grid" id="skillsGrid"></div>
+      </div>
+
+      <!-- 2. Actions & Spells -->
+      <div id="pane-actions" class="spane hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;background:var(--bg-card);padding:8px;border-radius:8px;border:1px solid var(--border-subtle);">
+          <input id="naName" placeholder="ชื่ออาวุธ / เวท" style="flex:1;min-width:130px;" />
+          <select id="naCat">
+            <option value="attack">โจมตี</option>
+            <option value="spell">เวท</option>
+            <option value="item">ของ</option>
+          </select>
+          <input id="naHit" type="number" placeholder="Hit (+4)" style="width:74px;" />
+          <input id="naDmg" placeholder="Dmg (1d8+2)" style="width:94px;" />
+          <button class="btn btn-sm btn-primary" id="btnAddAct">➕ เพิ่ม</button>
+        </div>
+        <div id="actList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <!-- 3. Inventory -->
+      <div id="pane-items" class="spane hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:6px;">
+          <input id="niName" placeholder="ชื่อไอเทม..." style="flex:1;" />
+          <input id="niQty" type="number" value="1" style="width:65px;" />
+          <button class="btn btn-sm btn-primary" id="btnAddItem">➕ เพิ่มของ</button>
+        </div>
+        <div id="itemList" style="display:flex;flex-direction:column;gap:5px;"></div>
+      </div>
+
+      <!-- 4. Notes -->
+      <div id="pane-notes" class="spane hidden">
+        <textarea id="fNotes" rows="12" style="width:100%;resize:vertical;"></textarea>
+      </div>
+
+      <!-- 5. Link Token -->
+      <div id="pane-link" class="spane hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="color:var(--text-muted);font-size:12px;">ผูกสมุดตัวละครนี้กับตัวละครในลำดับเทิร์น เพื่อซิงก์ HP และ AC ให้ตรงกันตลอดเวลา</div>
+        <div id="linkList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import {
+  META_SHEETS, META_COMBAT, META_UI, SKILLS_5E, abMod, fmtMod,
+  onReady, loadAllState, saveMeta, subscribeState, createDefaultSheet,
+  applyLocalHudPrefs, closeSheetModal, rollD20, rollFormula, broadcastRoll,
+  parseCharacterJson, parseCharacterPdf, syncTokenBadges
+} from './shared/obr-store.js';
+
+let state = null;
+let rollMode = 'normal';
+
+function curSheet() {
+  const sheets = state?.sheets || {};
+  return sheets[state?.ui?.activeSheetId] || Object.values(sheets)[0];
+}
+
+async function saveCurSheet(patch) {
+  const s = curSheet();
+  if (!s) return;
+  const updated = { ...s, ...patch };
+  const sheets = { ...state.sheets, [s.id]: updated };
+  state.sheets = sheets;
+  await saveMeta(META_SHEETS, sheets);
+
+  // Also sync HP/AC to linked combatant if any
+  const cIdx = state.combat.combatants.findIndex(c => c.sheetId === s.id || (s.tokenId && c.tokenId === s.tokenId));
+  if (cIdx >= 0) {
+    const copy = [...state.combat.combatants];
+    copy[cIdx] = { ...copy[cIdx], name: updated.name, hp: updated.hp, maxHp: updated.maxHp, ac: updated.ac, sheetId: s.id };
+    const nextCombat = { ...state.combat, combatants: copy };
+    await saveMeta(META_COMBAT, nextCombat);
+    await syncTokenBadges(nextCombat);
+  }
+  render();
+}
+
+function render() {
+  if (!state) return;
+  applyLocalHudPrefs(state.ui.theme);
+
+  const sel = document.getElementById('sheetSelect');
+  sel.innerHTML = '';
+  Object.values(state.sheets || {}).forEach(sh => {
+    const o = document.createElement('option');
+    o.value = sh.id; o.textContent = sh.name;
+    if (sh.id === curSheet()?.id) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  const s = curSheet();
+  if (!s) return;
+
+  document.getElementById('heroAva').innerHTML = s.avatar ? `<img src="${s.avatar}" />` : (s.name[0] || '?').toUpperCase();
+  document.getElementById('fName').value = s.name;
+  document.getElementById('fRace').value = s.race || '';
+  document.getElementById('fCls').value = s.cls || '';
+  document.getElementById('fBg').value = s.background || '';
+  document.getElementById('fMaxHp').value = s.maxHp;
+  document.getElementById('fAc').value = s.ac;
+  document.getElementById('fSpeed').value = s.speed;
+  document.getElementById('fProf').value = s.profBonus;
+  document.getElementById('profTxt').textContent = fmtMod(s.profBonus);
+  document.getElementById('fNotes').value = s.notes || '';
+
+  const pct = s.maxHp > 0 ? Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100)) : 0;
+  document.getElementById('sHpFill').style.width = `${pct}%`;
+  document.getElementById('sHpFill').className = `hp-fill ${pct <= 25 ? 'low' : pct <= 55 ? 'mid' : ''}`;
+  document.getElementById('sHpTxt').textContent = `${s.hp} / ${s.maxHp} • AC ${s.ac}`;
+
+  // Abilities
+  const abGrid = document.getElementById('abGrid');
+  abGrid.innerHTML = '';
+  for (const ab of ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']) {
+    const sc = s.abilities?.[ab] ?? 10;
+    const m = abMod(sc);
+    const box = document.createElement('div');
+    box.className = 'ab-box';
+    box.innerHTML = `
+      <div class="ab-lbl">${ab}</div>
+      <div class="ab-mod">${fmtMod(m)}</div>
+      <input class="ab-score" type="number" value="${sc}" />
+    `;
+    box.onclick = (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const r = rollD20(m, rollMode);
+      const txt = `[${r.chosen}] ${fmtMod(m)} = ${r.total}`;
+      document.getElementById('rollToast').textContent = `🎲 ${ab} Check: ${txt}`;
+      broadcastRoll({ actor: s.name, label: `${ab} Check`, summary: txt, crit: r.crit, fumble: r.fumble });
+    };
+    box.querySelector('input').onchange = (e) => {
+      saveCurSheet({ abilities: { ...s.abilities, [ab]: Number(e.target.value) || 10 } });
+    };
+    abGrid.appendChild(box);
+  }
+
+  // Skills
+  const skGrid = document.getElementById('skillsGrid');
+  skGrid.innerHTML = '';
+  SKILLS_5E.forEach(sk => {
+    const isProf = (s.skillProfs || []).includes(sk.name);
+    const bonus = abMod(s.abilities?.[sk.ab]) + (isProf ? (s.profBonus || 2) : 0);
+    const row = document.createElement('div');
+    row.className = `skill-row ${isProf ? 'prof' : ''}`;
+    row.innerHTML = `
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" ${isProf ? 'checked' : ''} />
+        <span>${sk.th} <small style="color:var(--text-muted)">(${sk.ab})</small></span>
+      </label>
+      <span class="mono" style="color:var(--accent);font-weight:700;">${fmtMod(bonus)}</span>
+    `;
+    row.querySelector('input').onclick = (e) => {
+      e.stopPropagation();
+      const set = new Set(s.skillProfs || []);
+      if (e.target.checked) set.add(sk.name); else set.delete(sk.name);
+      saveCurSheet({ skillProfs: [...set] });
+    };
+    row.onclick = () => {
+      const r = rollD20(bonus, rollMode);
+      const txt = `[${r.chosen}] ${fmtMod(bonus)} = ${r.total}`;
+      document.getElementById('rollToast').textContent = `🎲 ${sk.th}: ${txt}`;
+      broadcastRoll({ actor: s.name, label: sk.th, summary: txt, crit: r.crit, fumble: r.fumble });
+    };
+    skGrid.appendChild(row);
+  });
+
+  // Actions
+  const actList = document.getElementById('actList');
+  actList.innerHTML = '';
+  (s.actions || []).forEach((a, idx) => {
+    const r = document.createElement('div');
+    r.className = 'act-row';
+    r.innerHTML = `
+      <div style="font-size:18px;text-align:center;">${a.icon || '⚔️'}</div>
+      <div>
+        <div style="font-weight:700;">${a.name} <span class="badge">${a.category}</span></div>
+        <div style="font-size:11px;color:var(--text-muted);">${a.toHit !== null && a.toHit !== undefined ? `Hit ${fmtMod(a.toHit)} • ` : ''}${a.damage || ''} ${a.dmgType || ''}</div>
+      </div>
+      <button class="btn btn-xs fav-btn">${a.fav ? '★ โปรด' : '☆ โปรด'}</button>
+      <button class="btn btn-xs btn-danger del-btn">ลบ</button>
+    `;
+    r.querySelector('.fav-btn').onclick = () => {
+      const copy = s.actions.map((x, i) => i === idx ? { ...x, fav: !x.fav } : x);
+      saveCurSheet({ actions: copy });
+    };
+    r.querySelector('.del-btn').onclick = () => saveCurSheet({ actions: s.actions.filter((_, i) => i !== idx) });
+    actList.appendChild(r);
+  });
+
+  // Inventory
+  const itemList = document.getElementById('itemList');
+  itemList.innerHTML = '';
+  (s.inventory || []).forEach((it, idx) => {
+    const r = document.createElement('div');
+    r.className = 'act-row';
+    r.style.gridTemplateColumns = '1fr auto auto';
+    r.innerHTML = `
+      <div style="font-weight:600;">🎒 ${it.name}</div>
+      <span class="badge">x${it.qty}</span>
+      <button class="btn btn-xs btn-danger">ลบ</button>
+    `;
+    r.querySelector('button').onclick = () => saveCurSheet({ inventory: s.inventory.filter((_, i) => i !== idx) });
+    itemList.appendChild(r);
+  });
+
+  // Link Combatants
+  const linkList = document.getElementById('linkList');
+  linkList.innerHTML = '';
+  (state.combat.combatants || []).forEach(c => {
+    const linked = c.sheetId === s.id;
+    const r = document.createElement('div');
+    r.className = 'act-row';
+    r.style.gridTemplateColumns = '1fr auto';
+    r.innerHTML = `
+      <div><strong>${c.name}</strong> <span style="color:var(--text-muted);font-size:11px;">(HP ${c.hp}/${c.maxHp} • AC ${c.ac})</span></div>
+      <button class="btn btn-xs ${linked ? 'btn-primary' : ''}">${linked ? '✅ เชื่อมต่อแล้ว' : '🔗 ผูกกับชีตนี้'}</button>
+    `;
+    r.querySelector('button').onclick = async () => {
+      const nextList = state.combat.combatants.map(x => x.id === c.id ? { ...x, sheetId: s.id, name: s.name, hp: s.hp, maxHp: s.maxHp, ac: s.ac } : x);
+      await saveMeta(META_COMBAT, { ...state.combat, combatants: nextList });
+      await saveCurSheet({ tokenId: c.tokenId || s.tokenId });
+    };
+    linkList.appendChild(r);
+  });
+}
+
+// Tabs & Events
+document.querySelectorAll('#subTabs .tab-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#subTabs .tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.spane').forEach(p => p.classList.add('hidden'));
+    document.getElementById(`pane-${b.dataset.st}`).classList.remove('hidden');
+  };
+});
+document.querySelectorAll('#sheetMode .tab-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#sheetMode .tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    rollMode = b.dataset.rm;
+  };
+});
+
+document.getElementById('sheetSelect').onchange = (e) => saveMeta(META_UI, { ...state.ui, activeSheetId: e.target.value });
+document.getElementById('btnNewSheet').onclick = async () => {
+  const ns = createDefaultSheet(`sheet-${Date.now()}`, 'New Hero');
+  await saveMeta(META_SHEETS, { ...state.sheets, [ns.id]: ns });
+  await saveMeta(META_UI, { ...state.ui, activeSheetId: ns.id });
+};
+document.getElementById('btnOpenBar').onclick = () => saveMeta(META_UI, { ...state.ui, showActionHud: true });
+document.getElementById('btnClose').onclick = () => closeSheetModal();
+
+['fName:name', 'fRace:race', 'fCls:cls', 'fBg:background', 'fNotes:notes'].forEach(pair => {
+  const [id, key] = pair.split(':');
+  document.getElementById(id).onchange = (e) => saveCurSheet({ [key]: e.target.value });
+});
+['fMaxHp:maxHp', 'fAc:ac', 'fSpeed:speed', 'fProf:profBonus'].forEach(pair => {
+  const [id, key] = pair.split(':');
+  document.getElementById(id).onchange = (e) => saveCurSheet({ [key]: Math.max(1, Number(e.target.value) || 1) });
+});
+
+document.getElementById('btnHeal').onclick = () => {
+  const n = Number(prompt('ฟื้นฟู HP เท่าไร?', '5'));
+  if (n > 0) saveCurSheet({ hp: Math.min(curSheet().maxHp, curSheet().hp + n) });
+};
+document.getElementById('btnDmg').onclick = () => {
+  const n = Number(prompt('โดนดาเมจเท่าไร?', '4'));
+  if (n > 0) saveCurSheet({ hp: Math.max(0, curSheet().hp - n) });
+};
+document.getElementById('btnShortRest').onclick = () => {
+  const r = rollFormula('1d8+2');
+  saveCurSheet({ hp: Math.min(curSheet().maxHp, curSheet().hp + r.total) });
+  document.getElementById('rollToast').textContent = `⛺ พักสั้น ฟื้นฟู +${r.total} HP`;
+};
+document.getElementById('btnLongRest').onclick = () => {
+  saveCurSheet({ hp: curSheet().maxHp });
+  document.getElementById('rollToast').textContent = `🌙 พักยาว ฟื้นฟู HP เต็มแล้ว!`;
+};
+
+document.getElementById('btnAddAct').onclick = () => {
+  const name = document.getElementById('naName').value.trim();
+  if (!name) return;
+  const cat = document.getElementById('naCat').value;
+  const hitRaw = document.getElementById('naHit').value;
+  const dmg = document.getElementById('naDmg').value.trim() || '1d6';
+  const act = {
+    id: `a-${Date.now()}`, name, category: cat, fav: true,
+    icon: cat === 'spell' ? '✨' : cat === 'item' ? '🧪' : '⚔️',
+    actionType: 'ACT', toHit: hitRaw === '' ? null : Number(hitRaw), damage: dmg, dmgType: ''
+  };
+  document.getElementById('naName').value = '';
+  saveCurSheet({ actions: [...(curSheet().actions || []), act] });
+};
+document.getElementById('btnAddItem').onclick = () => {
+  const name = document.getElementById('niName').value.trim();
+  if (!name) return;
+  const qty = Math.max(1, Number(document.getElementById('niQty').value) || 1);
+  document.getElementById('niName').value = '';
+  saveCurSheet({ inventory: [...(curSheet().inventory || []), { name, qty, weight: 0 }] });
+};
+
+// JSON Import / Export & PDF Import
+document.getElementById('inJson').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const sh = parseCharacterJson(await f.text());
+    await saveMeta(META_SHEETS, { ...state.sheets, [sh.id]: sh });
+    await saveMeta(META_UI, { ...state.ui, activeSheetId: sh.id });
+    document.getElementById('rollToast').textContent = `✅ นำเข้า JSON สำเร็จ: ${sh.name}`;
+  } catch (err) { alert('อ่านไฟล์ JSON ไม่สำเร็จ: ' + err.message); }
+};
+
+document.getElementById('inPdf').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    document.getElementById('rollToast').textContent = '⏳ กำลังอ่านข้อมูลจาก PDF...';
+    const sh = await parseCharacterPdf(f);
+    await saveMeta(META_SHEETS, { ...state.sheets, [sh.id]: sh });
+    await saveMeta(META_UI, { ...state.ui, activeSheetId: sh.id });
+    document.getElementById('rollToast').textContent = `✅ นำเข้า PDF สำเร็จ: ${sh.name}`;
+  } catch (err) { alert('อ่านไฟล์ PDF ไม่สำเร็จ: ' + err.message); }
+};
+
+document.getElementById('btnExportJson').onclick = () => {
+  const s = curSheet(); if (!s) return;
+  const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${s.name.replace(/\s+/g, '_')}.json`;
+  a.click();
+};
+
+onReady(async () => {
+  state = await loadAllState();
+  render();
+  subscribeState((s) => { state = s; render(); });
+});
+</script>
+</body>
+</html>

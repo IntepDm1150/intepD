@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Clock & Weather HUD</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { overflow: hidden; padding: 6px; }
+    .clock-pill {
+      display: grid; grid-template-columns: 1fr 72px 1fr; gap: 8px; align-items: center;
+      padding: 8px 12px; border-radius: 16px;
+    }
+    .side { display: flex; flex-direction: column; gap: 2px; }
+    .side.right { align-items: flex-end; text-align: right; }
+    .date-big { font-size: 15px; font-weight: 800; color: var(--text-main); line-height: 1.1; }
+    .sub-txt { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+    .dial { position: relative; width: 68px; height: 68px; margin: auto; }
+    .dial-in {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .time-txt { font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--accent); }
+    .phase-txt { font-size: 9px; color: var(--text-muted); }
+    .temp-big { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--text-main); }
+  </style>
+</head>
+<body>
+  <div class="clock-pill glass-shell">
+    <div class="side">
+      <div class="sub-txt" id="seasonTxt">ฤดูร้อน</div>
+      <div class="date-big" id="dayTxt">4 ก.ค.</div>
+      <div class="sub-txt" id="yearTxt">ปี 1492</div>
+    </div>
+
+    <div class="dial">
+      <svg viewBox="0 0 100 100" width="68" height="68">
+        <circle cx="50" cy="50" r="42" fill="rgba(5,9,18,0.7)" stroke="rgba(148,163,184,0.2)" stroke-width="7"/>
+        <circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="7"
+          stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="132" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div class="dial-in">
+        <div class="time-txt" id="timeTxt">12:50</div>
+        <div class="phase-txt" id="phaseTxt">กลางวัน</div>
+      </div>
+    </div>
+
+    <div class="side right">
+      <div style="font-size:18px;line-height:1;" id="wIcon">☀️</div>
+      <div class="temp-big" id="tempTxt">35°C</div>
+      <div class="sub-txt" id="wName">ฟ้าใส</div>
+    </div>
+  </div>
+
+<script type="module">
+import {
+  WEATHERS, SEASONS, onReady, loadAllState, subscribeState,
+  applyLocalHudPrefs, computeAmbientLight, computeTemperature, formatTime
+} from './shared/obr-store.js';
+
+function render(state) {
+  applyLocalHudPrefs(state.ui?.theme);
+  const w = state.world;
+  const wObj = WEATHERS.find(x => x.id === w.weather) || WEATHERS[0];
+  const sObj = SEASONS.find(x => x.id === w.season) || SEASONS[1];
+  const light = computeAmbientLight(w);
+  const temp = computeTemperature(w);
+
+  document.getElementById('seasonTxt').textContent = sObj.th;
+  document.getElementById('dayTxt').textContent = `${w.day} ${w.month}`;
+  document.getElementById('yearTxt').textContent = `ปี ${w.year}`;
+  document.getElementById('timeTxt').textContent = formatTime(w.minutes);
+  document.getElementById('phaseTxt').textContent = light.label;
+  document.getElementById('wIcon').textContent = wObj.icon;
+  document.getElementById('tempTxt').textContent = `${temp}°C`;
+  document.getElementById('wName').textContent = wObj.th;
+
+  const pct = (w.minutes % 1440) / 1440;
+  document.getElementById('arc').setAttribute('stroke-dashoffset', String(264 - 264 * pct));
+}
+
+onReady(async () => {
+  render(await loadAllState());
+  subscribeState(render);
+});
+</script>
+</body>
+</html>

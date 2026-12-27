@@ -1,0 +1,16 @@
+{
+  "name": "Tactical Suite — Combat, Sheet, Action Bar & Dynamic Time",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "author": "Custom OBR Studio",
+  "description": "ส่วนขยายครบวงจรสำหรับ Owlbear Rodeo 2.0: ระบบคอมแบตและ HUD ลำดับเทิร์น, ชีตตัวละครนำเข้า JSON/PDF, แถบแอ็กชันด้านล่างพร้อมทอยเต๋า และระบบเวลา-สภาพอากาศ-แสงแผนที่แบบเรียลไทม์ (HUD โฉมใหม่)",
+  "icon": "/icon.svg",
+  "background_url": "/background.html",
+  "action": {
+    "title": "Tactical Suite HUD",
+    "icon": "/icon.svg",
+    "popover": "/index.html",
+    "height": 660,
+    "width": 390
+  }
+}

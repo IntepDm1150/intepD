@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Action Bar HUD</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { overflow: hidden; padding: 6px 8px; }
+    .dock {
+      display: grid; grid-template-columns: 118px 1fr 78px; gap: 10px;
+      padding: 9px 12px; border-radius: 14px; align-items: center;
+    }
+    /* Character Left Wing */
+    .char-wing {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      border-right: 1px solid var(--border-subtle); padding-right: 10px;
+    }
+    .ava-ring {
+      position: relative; width: 52px; height: 52px; border-radius: 12px;
+      border: 2px solid var(--accent); background: var(--bg-elevated);
+      display: grid; place-items: center; font-size: 20px; font-weight: 800; color: var(--accent);
+      overflow: hidden; cursor: pointer;
+    }
+    .ava-ring img { width: 100%; height: 100%; object-fit: cover; }
+    .ac-chip {
+      position: absolute; bottom: -2px; right: -2px;
+      background: #06101c; border: 1px solid var(--accent); border-radius: 5px;
+      padding: 0 4px; font-family: var(--font-mono); font-size: 10px; font-weight: 800; color: var(--accent);
+    }
+    .char-name { font-size: 11px; font-weight: 800; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Center Slots */
+    .center-area { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cat-tabs { display: flex; gap: 3px; }
+    .cat-btn {
+      padding: 3px 8px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; color: var(--text-muted); font-size: 11px; font-weight: 700;
+      cursor: pointer; font-family: var(--font-sans);
+    }
+    .cat-btn.active { background: rgba(56,189,248,0.18); border-color: var(--border-strong); color: var(--accent); }
+
+    .slots { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; }
+    .slot {
+      flex: 0 0 54px; height: 50px; border-radius: 8px;
+      background: rgba(7,12,22,0.78); border: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; transition: all 0.14s; position: relative; padding: 3px;
+    }
+    .slot:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .slot.selected { border-color: var(--accent); background: rgba(56,189,248,0.18); box-shadow: 0 0 12px var(--accent-glow); }
+    .slot .s-ico { font-size: 17px; line-height: 1; }
+    .slot .s-lbl { font-size: 9px; font-weight: 700; color: var(--text-main); max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot .s-tag { position: absolute; top: 2px; right: 3px; font-size: 8px; font-family: var(--font-mono); color: var(--accent-2); font-weight: 800; }
+
+    .detail-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 8px; border-radius: 7px; background: rgba(5,9,18,0.72);
+      border: 1px solid var(--border-subtle); font-size: 11px;
+    }
+    .roll-res { font-family: var(--font-mono); font-size: 11px; color: var(--accent-2); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Right d20 Roll Trigger */
+    .dice-wing { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .d20-btn {
+      width: 62px; height: 62px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; color: #04101c; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px var(--accent-glow); transition: transform 0.15s;
+      font-family: var(--font-mono); font-weight: 800;
+    }
+    .d20-btn:hover { transform: scale(1.06); filter: brightness(1.08); }
+    .d20-btn:active { transform: scale(0.95); }
+    .d20-btn .big { font-size: 20px; line-height: 1; }
+    .d20-btn .sub { font-size: 9px; font-family: var(--font-sans); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="dock glass-shell">
+    <!-- Left Character Summary -->
+    <div class="char-wing">
+      <div class="ava-ring" id="avaBox" title="คลิกเปิดสมุดผจญภัย">
+        <span id="avaLetter">P</span>
+        <span class="ac-chip" id="acChip">14</span>
+      </div>
+      <div class="char-name" id="charName">Puff</div>
+      <div class="hp-track" style="height:13px;">
+        <div class="hp-fill" id="hpFill" style="width:100%"></div>
+        <div class="hp-text" id="hpText">12/12</div>
+      </div>
+    </div>
+
+    <!-- Center Categories + Slots + Detail -->
+    <div class="center-area">
+      <div class="bar-top">
+        <div class="cat-tabs" id="catTabs">
+          <button class="cat-btn active" data-cat="all">รวม</button>
+          <button class="cat-btn" data-cat="fav">★ โปรด</button>
+          <button class="cat-btn" data-cat="attack">โจมตี</button>
+          <button class="cat-btn" data-cat="spell">เวท</button>
+          <button class="cat-btn" data-cat="item">ของ</button>
+          <button class="cat-btn" data-cat="check">เช็ก/เซฟ</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <select id="rollMode" style="padding:2px 5px;font-size:10px;">
+            <option value="normal">ปกติ</option>
+            <option value="adv">ได้เปรียบ (Adv)</option>
+            <option value="dis">เสียเปรียบ (Dis)</option>
+          </select>
+          <button class="btn btn-xs" id="btnPrivate" title="สลับทอยสาธารณะ/ส่วนตัว">🌐 สาธารณะ</button>
+          <button class="btn btn-xs" id="btnOpenSheet">📖 ชีต</button>
+          <button class="btn btn-xs btn-ghost" id="btnClose">✕</button>
+        </div>
+      </div>
+
+      <div class="slots" id="slotRow"></div>
+
+      <div class="detail-strip">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <strong id="selTitle" style="color:var(--accent);white-space:nowrap;">เลือกแอ็กชัน</strong>
+          <span id="selMeta" style="color:var(--text-muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+        </div>
+        <div class="roll-res" id="lastRollText">พร้อมทอยเต๋า</div>
+      </div>
+    </div>
+
+    <!-- Right Dice Button -->
+    <div class="dice-wing">
+      <button class="d20-btn" id="btnRollNow">
+        <span class="big">⬡</span>
+        <span class="sub" id="rollBtnLabel">ทอย d20</span>
+      </button>
+      <button class="btn btn-xs" id="btnRollDmg" style="width:62px;display:none;">💥 ดาเมจ</button>
+    </div>
+  </div>
+
+<script type="module">
+import {
+  META_UI, abMod, fmtMod,
+  onReady, loadAllState, saveMeta, subscribeState,
+  applyLocalHudPrefs, openSheetModal, rollD20, rollFormula, broadcastRoll
+} from './shared/obr-store.js';
+
+let state = null;
+let activeCat = 'all';
+let selectedSlot = null;
+let isPrivate = false;
+
+function getActiveSheet() {
+  if (!state) return null;
+  const sheets = state.sheets || {};
+  return sheets[state.ui.activeSheetId] || Object.values(sheets)[0];
+}
+
+function buildSlots(sheet) {
+  if (activeCat === 'check') {
+    const out = [];
+    for (const ab of ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']) {
+      const m = abMod(sheet.abilities?.[ab]);
+      const saveBonus = m + ((sheet.saveProfs || []).includes(ab) ? (sheet.profBonus || 2) : 0);
+      out.push({ id: `chk-${ab}`, kind: 'check', label: `${ab} CHK`, icon: ab, tag: fmtMod(m), bonus: m, title: `${ab} Check`, desc: `ทอยเช็กค่า ${ab} (${fmtMod(m)})` });
+      out.push({ id: `sav-${ab}`, kind: 'save',  label: `${ab} SAVE`, icon: ab, tag: fmtMod(saveBonus), bonus: saveBonus, title: `${ab} Saving Throw`, desc: `Saving Throw (${fmtMod(saveBonus)})` });
+    }
+    return out;
+  }
+  const acts = sheet.actions || [];
+  return acts.filter(a => {
+    if (activeCat === 'all') return true;
+    if (activeCat === 'fav') return !!a.fav;
+    return a.category === activeCat;
+  }).map(a => ({
+    id: a.id, kind: 'action', label: a.name, icon: a.icon || '⚔️',
+    tag: a.actionType || 'ACT', toHit: a.toHit, damage: a.damage, dmgType: a.dmgType,
+    title: a.name, desc: `${a.toHit !== null && a.toHit !== undefined ? `Hit ${fmtMod(a.toHit)} • ` : ''}${a.damage || ''} ${a.dmgType || ''}`
+  }));
+}
+
+function render() {
+  if (!state) return;
+  applyLocalHudPrefs(state.ui.theme);
+  const sheet = getActiveSheet();
+  if (!sheet) return;
+
+  document.getElementById('charName').textContent = sheet.name;
+  document.getElementById('acChip').textContent = sheet.ac;
+  const ava = document.getElementById('avaBox');
+  ava.innerHTML = `${sheet.avatar ? `<img src="${sheet.avatar}" />` : `<span>${(sheet.name[0] || '?').toUpperCase()}</span>`}<span class="ac-chip">${sheet.ac}</span>`;
+  const pct = sheet.maxHp > 0 ? Math.max(0, Math.min(100, (sheet.hp / sheet.maxHp) * 100)) : 0;
+  document.getElementById('hpFill').style.width = `${pct}%`;
+  document.getElementById('hpFill').className = `hp-fill ${pct <= 25 ? 'low' : pct <= 55 ? 'mid' : ''}`;
+  document.getElementById('hpText').textContent = `${sheet.hp}/${sheet.maxHp}`;
+
+  const slots = buildSlots(sheet);
+  if (!selectedSlot || !slots.some(s => s.id === selectedSlot.id)) selectedSlot = slots[0] || null;
+
+  const row = document.getElementById('slotRow');
+  row.innerHTML = '';
+  slots.forEach(s => {
+    const el = document.createElement('div');
+    el.className = `slot ${selectedSlot?.id === s.id ? 'selected' : ''}`;
+    el.innerHTML = `
+      <span class="s-tag">${s.tag}</span>
+      <span class="s-ico" style="${s.kind !== 'action' ? 'font-size:12px;font-weight:800;font-family:var(--font-mono);color:var(--accent);' : ''}">${s.icon}</span>
+      <span class="s-lbl">${s.label}</span>
+    `;
+    el.onclick = () => { selectedSlot = s; render(); };
+    row.appendChild(el);
+  });
+
+  if (selectedSlot) {
+    document.getElementById('selTitle').textContent = selectedSlot.title;
+    document.getElementById('selMeta').textContent = selectedSlot.desc;
+    const hasHit = selectedSlot.kind !== 'action' || (selectedSlot.toHit !== null && selectedSlot.toHit !== undefined);
+    document.getElementById('rollBtnLabel').textContent = hasHit ? 'ทอย d20' : 'ทอยผล';
+    document.getElementById('btnRollDmg').style.display = (selectedSlot.kind === 'action' && selectedSlot.damage && hasHit) ? 'inline-flex' : 'none';
+  }
+}
+
+async function doRoll(dmgOnly = false) {
+  const sheet = getActiveSheet();
+  if (!sheet || !selectedSlot) return;
+  const mode = document.getElementById('rollMode').value;
+  let summary = '', crit = false, fumble = false;
+
+  if (dmgOnly || (selectedSlot.kind === 'action' && (selectedSlot.toHit === null || selectedSlot.toHit === undefined))) {
+    const r = rollFormula(selectedSlot.damage || '1d6');
+    summary = `${r.detail} = ${r.total} (${selectedSlot.dmgType || 'Dmg'})`;
+  } else {
+    const bonus = selectedSlot.kind === 'action' ? selectedSlot.toHit : selectedSlot.bonus;
+    const r = rollD20(bonus, mode);
+    crit = r.crit; fumble = r.fumble;
+    const diceStr = mode === 'normal' ? `[${r.chosen}]` : `[${r.r1},${r.r2}→${r.chosen}]`;
+    summary = `${diceStr} ${fmtMod(r.bonus)} = ${r.total}${crit ? ' 💥CRIT!' : fumble ? ' 💀FUMBLE' : ''}`;
+  }
+
+  document.getElementById('lastRollText').textContent = `${isPrivate ? '🔒 ' : ''}${selectedSlot.title}: ${summary}`;
+  await broadcastRoll({ actor: sheet.name, label: selectedSlot.title, summary, isPrivate, crit, fumble });
+}
+
+document.querySelectorAll('#catTabs .cat-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#catTabs .cat-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeCat = b.dataset.cat;
+    selectedSlot = null;
+    render();
+  };
+});
+
+document.getElementById('btnRollNow').onclick = () => doRoll(false);
+document.getElementById('btnRollDmg').onclick = () => doRoll(true);
+document.getElementById('btnPrivate').onclick = (e) => {
+  isPrivate = !isPrivate;
+  e.target.textContent = isPrivate ? '🔒 ส่วนตัว' : '🌐 สาธารณะ';
+};
+document.getElementById('avaBox').onclick = () => openSheetModal();
+document.getElementById('btnOpenSheet').onclick = () => openSheetModal();
+document.getElementById('btnClose').onclick = () => saveMeta(META_UI, { ...state.ui, showActionHud: false });
+
+onReady(async () => {
+  state = await loadAllState();
+  render();
+  subscribeState((s) => { state = s; render(); });
+});
+</script>
+</body>
+</html>
